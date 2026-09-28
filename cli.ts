@@ -279,7 +279,8 @@ try {
 			await fs.rm(cliOptions.stdinFilename);
 		}
 
-		process.exit(0);
+		// `log()` already set the exit code from the report, so it must not be overwritten here.
+		process.exit(process.exitCode ?? 0);
 	}
 
 	if (typeof cliOptions.printConfig === 'string') {

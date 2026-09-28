@@ -223,8 +223,22 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 	test('xo --stdin', async (t: TestContext) => {
 		const cwd = await createProject(t);
-		const {stdout} = await $`echo ${'const x = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin`;
-		t.assert.ok(stdout.includes('stdin.js'));
+		// `const x = true` has lint errors, so the run fails and its output is on the error.
+		const error = await rejectionOf($`echo ${'const x = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin`);
+		t.assert.ok(error?.stdout?.toString().includes('stdin.js'));
+	});
+
+	test('xo --stdin exits with a failure code when there are errors', async (t: TestContext) => {
+		const cwd = await createProject(t);
+		// `log()` sets the exit code from the report, so the stdin path must not overwrite it.
+		const error = await rejectionOf($`echo ${'const x = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin`);
+		t.assert.strictEqual(error?.exitCode, 1);
+	});
+
+	test('xo --stdin exits with a success code when there are no errors', async (t: TestContext) => {
+		const cwd = await createProject(t);
+		const {exitCode} = await $`echo ${'export {};'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin`;
+		t.assert.strictEqual(exitCode, 0);
 	});
 
 	test('xo --stdin --fix', async (t: TestContext) => {
@@ -242,14 +256,16 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 	test('xo --stdin --stdin-filename=test.js', async (t: TestContext) => {
 		const cwd = await createProject(t);
-		const {stdout} = await $`echo ${'const x = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin --stdin-filename=test.js`;
-		t.assert.ok(stdout.includes('test.js'));
+		// `const x = true` has lint errors, so the run fails and its output is on the error.
+		const error = await rejectionOf($`echo ${'const x = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin --stdin-filename=test.js`);
+		t.assert.ok(error?.stdout?.toString().includes('test.js'));
 	});
 
 	test('xo --stdin --stdin-filename=test.ts', async (t: TestContext) => {
 		const cwd = await createProject(t);
-		const {stdout} = await $`echo ${'const x: boolean = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin --stdin-filename=test.ts`;
-		t.assert.ok(stdout.includes('test.ts'));
+		// `const x: boolean = true` has lint errors, so the run fails and its output is on the error.
+		const error = await rejectionOf($`echo ${'const x: boolean = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin --stdin-filename=test.ts`);
+		t.assert.ok(error?.stdout?.toString().includes('test.ts'));
 	});
 
 	test('xo --reporter json', async (t: TestContext) => {
