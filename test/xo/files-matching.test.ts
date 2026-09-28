@@ -43,7 +43,7 @@ test('does not normalize glob patterns on Windows', (t: TestContext) => {
 	// Reproduce the old Windows corruption if path normalization is reintroduced.
 	t.mock.method(path, 'normalize', path.win32.normalize);
 
-	t.assert.deepStrictEqual(matchFilesForTsConfig(projectDirectory, [declarationFile, javascriptFile], [tsFilesGlob], []), [declarationFile]);
+	assert.deepStrictEqual(matchFilesForTsConfig(projectDirectory, [declarationFile, javascriptFile], [tsFilesGlob], []), [declarationFile]);
 });
 
 test('does not normalize ignore patterns on Windows', (t: TestContext) => {
@@ -55,7 +55,7 @@ test('does not normalize ignore patterns on Windows', (t: TestContext) => {
 	t.mock.method(path, 'normalize', path.win32.normalize);
 
 	// A slash-free include pattern isolates ignore handling, so a broken include cannot hide a broken ignore.
-	t.assert.deepStrictEqual(matchFilesForTsConfig(projectDirectory, [declarationFile, ignoredFile], ['*.ts'], ['./**/*.test.d.ts']), [declarationFile]);
+	assert.deepStrictEqual(matchFilesForTsConfig(projectDirectory, [declarationFile, ignoredFile], ['*.ts'], ['./**/*.test.d.ts']), [declarationFile]);
 });
 
 test('preserves escaped metacharacters in globs and ignores', () => {
@@ -91,8 +91,8 @@ test('detects JavaScript in mixed config globs on Windows', (t: TestContext) => 
 		rules: {'@typescript-eslint/no-unused-vars': 'error'},
 	}]);
 
-	t.assert.deepStrictEqual(additionalTsFilesGlob, ['./src/**/*.{js,ts}']);
-	t.assert.strictEqual(config[1]?.languageOptions?.['parser'], typescriptParser);
+	assert.deepStrictEqual(additionalTsFilesGlob, ['./src/**/*.{js,ts}']);
+	assert.strictEqual(config[1]?.languageOptions?.['parser'], typescriptParser);
 });
 
 test('empty config', () => {

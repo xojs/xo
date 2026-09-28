@@ -136,12 +136,16 @@ test('generated ESLint config uses forward-slash file patterns on Windows', asyn
 	await fs.writeFile(path.join(cwd, 'source', 'index.d.ts'), 'export const value: string;\n');
 
 	// Simulate the path values produced by `path.relative()` on Windows while keeping the test filesystem native.
-	const {relative} = path;
+	const {relative, sep} = path;
 	t.mock.method(path, 'relative', (from: string, to: string) => relative(from, to).replaceAll('/', '\\'));
-	t.mock.property(path, 'sep', '\\');
+	// `TestContext#mock.property` only exists on Node.js 24.3 and later, so the data property is swapped by hand.
+	Object.defineProperty(path, 'sep', {value: '\\', configurable: true, writable: true});
+	t.after(() => {
+		Object.defineProperty(path, 'sep', {value: sep, configurable: true, writable: true});
+	});
 
 	const config = await new Xo({cwd, ts: true}).getProjectEslintConfig();
-	t.assert.deepStrictEqual(config.at(-1)?.files, ['source/index.d.ts']);
+	assert.deepStrictEqual(config.at(-1)?.files, ['source/index.d.ts']);
 });
 
 test('flat config > ts > resolves types for files outside the tsconfig', async () => {
@@ -876,8 +880,8 @@ test('respects core.excludesfile (global gitignore)', async (t: TestContext) => 
 	withEnvironmentVariable(t, 'GIT_CONFIG_GLOBAL', gitConfigPath);
 
 	const {results} = await new Xo({cwd}).lintFiles('**/*.js');
-	t.assert.ok(results.every(r => r.filePath !== ignoredFilePath), 'globally-ignored.js should be excluded from lint results');
-	t.assert.ok(results.some(r => r.filePath === normalFilePath), 'normal.js should still be linted');
+	assert.ok(results.every(r => r.filePath !== ignoredFilePath), 'globally-ignored.js should be excluded from lint results');
+	assert.ok(results.some(r => r.filePath === normalFilePath), 'normal.js should still be linted');
 });
 
 test('lints package.json by default', async () => {

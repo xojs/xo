@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import test, {type TestContext} from 'node:test';
+import assert from 'node:assert/strict';
 import dedent from 'dedent';
 import {$} from 'execa';
 import {copyTestProject} from './helpers/copy-test-project.js';
@@ -30,7 +31,7 @@ const writeEslintConfig = async (cwd: string): Promise<void> => {
 	await fs.writeFile(path.join(cwd, 'eslint.config.js'), 'export {default} from \'xo/eslint-adapter\';\n', 'utf8');
 };
 
-const isRuleIdMatrix = (value: unknown): value is string[][] => Array.isArray(value) ? value.every(result => Array.isArray(result) && result.every(ruleId => typeof ruleId === 'string')) : false;
+const isRuleIdMatrix = (value: unknown): value is string[][] => Array.isArray(value) && value.every(result => Array.isArray(result) && result.every(ruleId => typeof ruleId === 'string'));
 
 const lintWithAdapter = async ({cwd, lintCwd = cwd, files, argv = []}: {
 	cwd: string;
@@ -74,7 +75,7 @@ test('adapter keeps XO ts fallback for projects without tsconfig.json', async (t
 		files: [filePath],
 	});
 
-	t.assert.ok(ruleIds.includes('@stylistic/semi'));
+	assert.ok(ruleIds.includes('@stylistic/semi'));
 });
 
 test('adapter resolves root xo config from nested cwd using eslint config auto-discovery', async (t: TestContext) => {
@@ -97,7 +98,7 @@ test('adapter resolves root xo config from nested cwd using eslint config auto-d
 		files: [filePath],
 	});
 
-	t.assert.ok(ruleIds.includes('@stylistic/semi'));
+	assert.ok(ruleIds.includes('@stylistic/semi'));
 });
 
 test('adapter preprocesses typed rules so JS files lint like XO', async (t: TestContext) => {
@@ -119,7 +120,7 @@ test('adapter preprocesses typed rules so JS files lint like XO', async (t: Test
 		files: [filePath],
 	});
 
-	t.assert.ok(ruleIds.includes('@typescript-eslint/no-floating-promises'));
+	assert.ok(ruleIds.includes('@typescript-eslint/no-floating-promises'));
 });
 
 test('adapter applies the Prettier option from the XO config', async (t: TestContext) => {
@@ -140,7 +141,7 @@ test('adapter applies the Prettier option from the XO config', async (t: TestCon
 		files: [filePath],
 	});
 
-	t.assert.ok(ruleIds.includes('prettier/prettier'));
+	assert.ok(ruleIds.includes('prettier/prettier'));
 });
 
 test('adapter resolves xo config relative to the eslint config path', async (t: TestContext) => {
@@ -171,5 +172,5 @@ test('adapter resolves xo config relative to the eslint config path', async (t: 
 		argv: ['--config', 'packages/foo/eslint.config.js'],
 	});
 
-	t.assert.ok(ruleIds.includes('@stylistic/semi'));
+	assert.ok(ruleIds.includes('@stylistic/semi'));
 });

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {availableParallelism, tmpdir} from 'node:os';
 import test, {describe, type TestContext} from 'node:test';
+import assert from 'node:assert/strict';
 import dedent from 'dedent';
 import {$} from 'execa';
 import {pathExists} from 'path-exists';
@@ -34,13 +35,13 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`console.log('hello');\n`, 'utf8');
 
 		const {exitCode} = await $`node ./dist/cli --cwd ${cwd}`;
-		t.assert.strictEqual(exitCode, 0);
+		assert.strictEqual(exitCode, 0);
 	});
 
 	test('xo throws when no files match explicit pattern', async (t: TestContext) => {
 		const cwd = await createProject(t);
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd} nonexistent.js`);
-		t.assert.ok((error.stderr as string)?.includes(noFilesFoundErrorMessage));
+		assert.ok((error.stderr as string)?.includes(noFilesFoundErrorMessage));
 	});
 
 	test('xo warns when explicit file is ignored', async (t: TestContext) => {
@@ -49,7 +50,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`console.log('hello');\n`, 'utf8');
 		// eslint-disable-next-line @typescript-eslint/naming-convention
 		const {stdout} = await $({env: {...process.env, GITHUB_ACTIONS: ''}})`node ./dist/cli --cwd ${cwd} --ignore="test.js" test.js`;
-		t.assert.ok(stdout.includes(ignoredFileWarningMessage));
+		assert.ok(stdout.includes(ignoredFileWarningMessage));
 	});
 
 	test('xo warns when the project TypeScript is older than the bundled version', async (t: TestContext) => {
@@ -67,8 +68,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(path.join(cwd, 'node_modules', 'typescript', 'package.json'), JSON.stringify({name: 'typescript', version: '5.0.0'}), 'utf8');
 
 		const {stderr} = await $({reject: false})`node ./dist/cli --cwd ${cwd} foo.ts`;
-		t.assert.ok(stderr.includes('XO bundles TypeScript'));
-		t.assert.ok(stderr.includes('5.0.0'));
+		assert.ok(stderr.includes('XO bundles TypeScript'));
+		assert.ok(stderr.includes('5.0.0'));
 	});
 
 	test('xo fails with exit code 2 for missing custom suppressions file', async (t: TestContext) => {
@@ -77,8 +78,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`console.log('hello')\n`, 'utf8');
 
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd} --suppressions-location missing-suppressions.json`);
-		t.assert.strictEqual(error.exitCode, 2);
-		t.assert.ok((error.stderr as string).includes('The suppressions file does not exist.'));
+		assert.strictEqual(error.exitCode, 2);
+		assert.ok((error.stderr as string).includes('The suppressions file does not exist.'));
 	});
 
 	test('xo --fix', async (t: TestContext) => {
@@ -87,7 +88,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`console.log('hello')\n`, 'utf8');
 		await $`node ./dist/cli --cwd ${cwd} --fix`;
 		const fileContent = await fs.readFile(filePath, 'utf8');
-		t.assert.strictEqual(fileContent, dedent`console.log('hello');\n`);
+		assert.strictEqual(fileContent, dedent`console.log('hello');\n`);
 	});
 
 	test('xo --fix-dry-run', async (t: TestContext) => {
@@ -97,7 +98,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, original, 'utf8');
 		await $`node ./dist/cli --cwd ${cwd} --fix-dry-run`;
 		const fileContent = await fs.readFile(filePath, 'utf8');
-		t.assert.strictEqual(fileContent, original, 'File should not be modified with --fix-dry-run');
+		assert.strictEqual(fileContent, original, 'File should not be modified with --fix-dry-run');
 	});
 
 	test('xo --fix --space', async (t: TestContext) => {
@@ -106,7 +107,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`function test() {\n   return true;\n}\n`, 'utf8');
 		await rejectionOf($`node ./dist/cli --cwd ${cwd} --fix --space`);
 		const fileContent = await fs.readFile(filePath, 'utf8');
-		t.assert.strictEqual(fileContent, 'function test() {\n  return true;\n}\n');
+		assert.strictEqual(fileContent, 'function test() {\n  return true;\n}\n');
 	});
 
 	test('xo --fix --semicolon=false', async (t: TestContext) => {
@@ -115,7 +116,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`console.log('hello');\n`, 'utf8');
 		await $`node ./dist/cli --cwd ${cwd} --fix --semicolon=false`;
 		const fileContent = await fs.readFile(filePath, 'utf8');
-		t.assert.strictEqual(fileContent, dedent`console.log('hello')\n`);
+		assert.strictEqual(fileContent, dedent`console.log('hello')\n`);
 	});
 
 	test('xo --fix --no-semicolon', async (t: TestContext) => {
@@ -124,7 +125,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`console.log('hello');\n`, 'utf8');
 		await $`node ./dist/cli --cwd ${cwd} --fix --no-semicolon`;
 		const fileContent = await fs.readFile(filePath, 'utf8');
-		t.assert.strictEqual(fileContent, dedent`console.log('hello')\n`);
+		assert.strictEqual(fileContent, dedent`console.log('hello')\n`);
 	});
 
 	test('xo --fix --prettier', async (t: TestContext) => {
@@ -133,7 +134,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`function test(){return true}\n`, 'utf8');
 		await rejectionOf($`node ./dist/cli --cwd ${cwd} --fix --prettier`);
 		const fileContent = await fs.readFile(filePath, 'utf8');
-		t.assert.strictEqual(fileContent, 'function test() {\n\treturn true;\n}\n');
+		assert.strictEqual(fileContent, 'function test() {\n\treturn true;\n}\n');
 	});
 
 	test('xo --space', async (t: TestContext) => {
@@ -141,7 +142,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		const filePath = path.join(cwd, 'test.js');
 		await fs.writeFile(filePath, dedent`function test() {\n   return true;\n}\n`, 'utf8');
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd} --space`);
-		t.assert.ok(error.message.includes('@stylistic/indent'));
+		assert.ok(error.message.includes('@stylistic/indent'));
 	});
 
 	test('xo --semicolon=false', async (t: TestContext) => {
@@ -150,7 +151,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`console.log('hello');\n`, 'utf8');
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd} --semicolon=false`);
 
-		t.assert.ok(error.message.includes('@stylistic/semi'));
+		assert.ok(error.message.includes('@stylistic/semi'));
 	});
 
 	test('xo --no-semicolon', async (t: TestContext) => {
@@ -158,7 +159,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		const filePath = path.join(cwd, 'test.js');
 		await fs.writeFile(filePath, dedent`console.log('hello');\n`, 'utf8');
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd} --no-semicolon`);
-		t.assert.ok(error.message.includes('@stylistic/semi'));
+		assert.ok(error.message.includes('@stylistic/semi'));
 	});
 
 	test('xo --prettier', async (t: TestContext) => {
@@ -166,7 +167,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		const filePath = path.join(cwd, 'test.js');
 		await fs.writeFile(filePath, dedent`export function test(){return true}\n`, 'utf8');
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd} --prettier`);
-		t.assert.ok(error.message.includes('prettier/prettier'));
+		assert.ok(error.message.includes('prettier/prettier'));
 	});
 
 	test('xo --print-config', async (t: TestContext) => {
@@ -176,8 +177,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		const {stdout} = await $`node ./dist/cli --cwd ${cwd} --print-config=${filePath}`;
 		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
 		const config = JSON.parse(stdout);
-		t.assert.strictEqual(typeof config, 'object');
-		t.assert.ok('rules' in config);
+		assert.strictEqual(typeof config, 'object');
+		assert.ok('rules' in config);
 	});
 
 	test('xo --print-config ts', async (t: TestContext) => {
@@ -187,8 +188,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		const {stdout} = await $`node ./dist/cli --cwd ${cwd} --print-config=${filePath}`;
 		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
 		const config = JSON.parse(stdout);
-		t.assert.strictEqual(typeof config, 'object');
-		t.assert.ok('rules' in config);
+		assert.strictEqual(typeof config, 'object');
+		assert.ok('rules' in config);
 	});
 
 	test('xo --print-config relative path', async (t: TestContext) => {
@@ -199,14 +200,14 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		const {stdout} = await $`node ./dist/cli --cwd ${cwd} --print-config=${fileName}`;
 		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
 		const config = JSON.parse(stdout);
-		t.assert.strictEqual(typeof config, 'object');
-		t.assert.ok('rules' in config);
+		assert.strictEqual(typeof config, 'object');
+		assert.ok('rules' in config);
 	});
 
 	test('xo --print-config no path', async (t: TestContext) => {
 		const cwd = await createProject(t);
 		const {stderr} = await rejectionOf($`node ./dist/cli --cwd ${cwd} --print-config`);
-		t.assert.strictEqual(stderr?.toString() ?? '', 'The `--print-config` flag must be used with exactly one filename');
+		assert.strictEqual(stderr?.toString() ?? '', 'The `--print-config` flag must be used with exactly one filename');
 	});
 
 	test('xo --ignore', async (t: TestContext) => {
@@ -218,54 +219,54 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(ignoredFile, dedent`console.log('ignored');\n`, 'utf8');
 
 		const {stdout} = await $`node ./dist/cli --cwd ${cwd} --ignore="ignored.js"`;
-		t.assert.ok(!stdout.includes('ignored.js'));
+		assert.ok(!stdout.includes('ignored.js'));
 	});
 
 	test('xo --stdin', async (t: TestContext) => {
 		const cwd = await createProject(t);
 		// `const x = true` has lint errors, so the run fails and its output is on the error.
 		const error = await rejectionOf($`echo ${'const x = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin`);
-		t.assert.ok(error?.stdout?.toString().includes('stdin.js'));
+		assert.ok(error?.stdout?.toString().includes('stdin.js'));
 	});
 
 	test('xo --stdin exits with a failure code when there are errors', async (t: TestContext) => {
 		const cwd = await createProject(t);
 		// `log()` sets the exit code from the report, so the stdin path must not overwrite it.
 		const error = await rejectionOf($`echo ${'const x = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin`);
-		t.assert.strictEqual(error?.exitCode, 1);
+		assert.strictEqual(error?.exitCode, 1);
 	});
 
 	test('xo --stdin exits with a success code when there are no errors', async (t: TestContext) => {
 		const cwd = await createProject(t);
 		const {exitCode} = await $`echo ${'export {};'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin`;
-		t.assert.strictEqual(exitCode, 0);
+		assert.strictEqual(exitCode, 0);
 	});
 
 	test('xo --stdin --fix', async (t: TestContext) => {
 		const cwd = await createProject(t);
 		const {stdout} = await $`echo ${'const isValid = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin --fix`;
 		// Not sure what these extra escaped single quotes are
-		t.assert.strictEqual(stdout, 'const isValid = true;');
+		assert.strictEqual(stdout, 'const isValid = true;');
 	});
 
 	test('xo --stdin --fix-dry-run', async (t: TestContext) => {
 		const cwd = await createProject(t);
 		const {stdout} = await $`echo ${'const isValid = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin --fix-dry-run`;
-		t.assert.strictEqual(stdout, 'const isValid = true;');
+		assert.strictEqual(stdout, 'const isValid = true;');
 	});
 
 	test('xo --stdin --stdin-filename=test.js', async (t: TestContext) => {
 		const cwd = await createProject(t);
 		// `const x = true` has lint errors, so the run fails and its output is on the error.
 		const error = await rejectionOf($`echo ${'const x = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin --stdin-filename=test.js`);
-		t.assert.ok(error?.stdout?.toString().includes('test.js'));
+		assert.ok(error?.stdout?.toString().includes('test.js'));
 	});
 
 	test('xo --stdin --stdin-filename=test.ts', async (t: TestContext) => {
 		const cwd = await createProject(t);
 		// `const x: boolean = true` has lint errors, so the run fails and its output is on the error.
 		const error = await rejectionOf($`echo ${'const x: boolean = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin --stdin-filename=test.ts`);
-		t.assert.ok(error?.stdout?.toString().includes('test.ts'));
+		assert.ok(error?.stdout?.toString().includes('test.ts'));
 	});
 
 	test('xo --reporter json', async (t: TestContext) => {
@@ -277,8 +278,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		const results = JSON.parse(error?.stdout?.toString() ?? '') as Array<{filePath: string}>;
 
-		t.assert.ok(Array.isArray(results));
-		t.assert.strictEqual(typeof results.find(result => result.filePath === filePath), 'object');
+		assert.ok(Array.isArray(results));
+		assert.strictEqual(typeof results.find(result => result.filePath === filePath), 'object');
 	});
 
 	test('xo --reporter json keeps warning-only results when errors exist', async (t: TestContext) => {
@@ -292,8 +293,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		const results = JSON.parse(error?.stdout?.toString() ?? '') as Array<{filePath: string}>;
 
-		t.assert.strictEqual(results.length, 2);
-		t.assert.deepStrictEqual(
+		assert.strictEqual(results.length, 2);
+		assert.deepStrictEqual(
 			results.map(result => path.basename(result.filePath)).toSorted((a, b) => a.localeCompare(b)),
 			['error.js', 'warning.js'],
 		);
@@ -302,7 +303,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 	test('xo --stdin --stdin-filename=test.ts --fix', async (t: TestContext) => {
 		const cwd = await createProject(t);
 		const {stdout} = await $`echo ${'const isValid: boolean = true'}`.pipe`node ./dist/cli --cwd=${cwd} --stdin --stdin-filename=test.ts --fix`;
-		t.assert.strictEqual(stdout, 'const isValid = true;');
+		assert.strictEqual(stdout, 'const isValid = true;');
 	});
 
 	test('xo lints ts files with no tsconfig.json', async (t: TestContext) => {
@@ -315,7 +316,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.rm(tsConfigPath);
 		await fs.writeFile(filePath, dedent`console.log('hello');\n`, 'utf8');
 		const {exitCode} = await $`node ./dist/cli --cwd ${cwd}`;
-		t.assert.strictEqual(exitCode, 0);
+		assert.strictEqual(exitCode, 0);
 		await fs.writeFile(tsConfigPath, tsConfig);
 		await fs.rm(xoTsConfigPath);
 	});
@@ -338,7 +339,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`console.log('hello');\n`, 'utf8');
 		await fs.writeFile(tsConfigPath, tsConfigContent, 'utf8');
 		const {exitCode} = await $`node ./dist/cli --cwd ${cwd}`;
-		t.assert.strictEqual(exitCode, 0);
+		assert.strictEqual(exitCode, 0);
 		await fs.writeFile(xoTsConfigPath, originalTsConfig);
 	});
 
@@ -361,7 +362,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`console.log('hello');\n`, 'utf8');
 		await fs.writeFile(tsConfigPath, tsConfigContent, 'utf8');
 		const {exitCode} = await $`node ./dist/cli --cwd ${cwd}`;
-		t.assert.strictEqual(exitCode, 0);
+		assert.strictEqual(exitCode, 0);
 		await fs.writeFile(xoTsConfigPath, originalTsConfig);
 	});
 
@@ -385,7 +386,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`console.log('hello');\n`, 'utf8');
 		await fs.writeFile(tsConfigPath, tsConfigContent, 'utf8');
 		const {exitCode} = await $`node ./dist/cli --cwd ${cwd}`;
-		t.assert.strictEqual(exitCode, 0);
+		assert.strictEqual(exitCode, 0);
 		await fs.writeFile(xoTsConfigPath, originalTsConfig);
 	});
 
@@ -409,7 +410,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`console.log('hello');\n`, 'utf8');
 		await fs.writeFile(tsConfigPath, tsConfigContent, 'utf8');
 		const {exitCode} = await $`node ./dist/cli --cwd ${cwd}`;
-		t.assert.strictEqual(exitCode, 0);
+		assert.strictEqual(exitCode, 0);
 		await fs.writeFile(xoTsConfigPath, originalTsConfig);
 	});
 
@@ -461,7 +462,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(xoConfigPath, xoConfig, 'utf8');
 
 		const {exitCode} = await $`node ./dist/cli --cwd ${cwd}`;
-		t.assert.strictEqual(exitCode, 0);
+		assert.strictEqual(exitCode, 0);
 	});
 
 	test('gives helpful error message when config creates a circular dependency', async (t: TestContext) => {
@@ -478,7 +479,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		`;
 		await fs.writeFile(xoConfigPath, xoConfig, 'utf8');
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd}`);
-		t.assert.ok((error.stderr as string)?.includes('Error resolving XO config'));
+		assert.ok((error.stderr as string)?.includes('Error resolving XO config'));
 	});
 
 	test('Config errors bubble up from ESLint when incorrect config options are set', async (t: TestContext) => {
@@ -496,8 +497,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		`;
 		await fs.writeFile(xoConfigPath, xoConfig, 'utf8');
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd}`);
-		t.assert.ok((error.stderr as string)?.includes('ConfigError:'));
-		t.assert.ok((error.stderr as string)?.includes('Unexpected key "invalidOption" found'));
+		assert.ok((error.stderr as string)?.includes('ConfigError:'));
+		assert.ok((error.stderr as string)?.includes('Unexpected key "invalidOption" found'));
 	});
 
 	test('ts in nested directory', async (t: TestContext) => {
@@ -539,7 +540,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		`;
 		await fs.writeFile(xoConfigPath, xoConfig, 'utf8');
 		await $`node ./dist/cli --cwd ${cwd}`;
-		t.assert.ok(!(await pathExists(tsconfigCachePath)), 'tsconfig.xo.json should not be created in the cache directory when tsconfig.json is present in the nested directory');
+		assert.ok(!(await pathExists(tsconfigCachePath)), 'tsconfig.xo.json should not be created in the cache directory when tsconfig.json is present in the nested directory');
 	});
 
 	test('handles mixed project structure with nested tsconfig and root ts files', async (t: TestContext) => {
@@ -594,7 +595,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Run XO on the entire directory structure - should handle unincluded files via a generated tsconfig
 		const {exitCode} = await $`node ./dist/cli --cwd ${cwd}`;
-		t.assert.strictEqual(exitCode, 0);
+		assert.strictEqual(exitCode, 0);
 	});
 
 	test('handles basic TypeScript imports between files', async (t: TestContext) => {
@@ -661,7 +662,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd}`);
 
 		// Verify that the error is related to an import error
-		t.assert.ok(
+		assert.ok(
 			(error.stderr as string)?.includes('@typescript-eslint/')
 			|| (error.stdout as string)?.includes('@typescript-eslint/'),
 			'Error should be reported for invalid import',
@@ -730,7 +731,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd}`);
 
 		// Verify that the error is related to an unresolved import
-		t.assert.ok(
+		assert.ok(
 			(error.stderr as string)?.includes('no-unsafe')
 			|| (error.stdout as string)?.includes('no-unsafe'),
 			'Error should mention unresolved import',
@@ -803,7 +804,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd}`);
 
 		// Verify the error is specifically related to our custom tsconfig's noImplicitAny rule
-		t.assert.ok(
+		assert.ok(
 			(error.stdout as string)?.includes('@typescript-eslint/no-unsafe')
 			|| (error.stderr as string)?.includes('@typescript-eslint/no-unsafe'),
 			'Error should mention no-unsafe rules',
@@ -811,7 +812,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Make sure no cache tsconfig was created (since we've manually specified one)
 		const tsconfigCachePath = path.join(cwd, 'node_modules', '.cache', 'xo-linter', 'tsconfig.xo.json');
-		t.assert.ok(!(await pathExists(tsconfigCachePath)), 'Cache tsconfig should not be created when manually specifying parserOptions.project');
+		assert.ok(!(await pathExists(tsconfigCachePath)), 'Cache tsconfig should not be created when manually specifying parserOptions.project');
 
 		// Fix the TypeScript file to pass the strict check
 		const fixedTsContent = dedent`
@@ -831,7 +832,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		const {stdout} = await $`node ./dist/cli --cwd ${cwd} --print-config=${tsFilePath}`;
 
 		// Verify the path to our custom tsconfig appears in the printed config
-		t.assert.ok(
+		assert.ok(
 			stdout.includes('tsconfig.custom.json'),
 			'Printed config should include reference to custom tsconfig path',
 		);
@@ -878,9 +879,9 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Run XO - should handle both TS and JS files via a generated tsconfig
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd}`);
-		t.assert.ok((error.stdout as string)?.includes('test.ts'), 'Error should be reported for the TypeScript file');
-		t.assert.ok((error.stdout as string)?.includes('test.js'), 'Errors should be reported for the JavaScript file');
-		t.assert.ok((error.stdout as string)?.includes('@typescript-eslint/naming-convention'), 'The specific TypeScript rule should be mentioned in the output');
+		assert.ok((error.stdout as string)?.includes('test.ts'), 'Error should be reported for the TypeScript file');
+		assert.ok((error.stdout as string)?.includes('test.js'), 'Errors should be reported for the JavaScript file');
+		assert.ok((error.stdout as string)?.includes('@typescript-eslint/naming-convention'), 'The specific TypeScript rule should be mentioned in the output');
 	});
 
 	test('ts rules apply to js files when "files" is set to a glob', async (t: TestContext) => {
@@ -925,9 +926,9 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Run XO - should handle both TS and JS files via a generated tsconfig
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd}`);
-		t.assert.ok((error.stdout as string)?.includes('test.ts'), 'Error should be reported for the TypeScript file');
-		t.assert.ok((error.stdout as string)?.includes('test.js'), 'Errors should be reported for the JavaScript file');
-		t.assert.ok((error.stdout as string)?.includes('@typescript-eslint/naming-convention'), 'The specific TypeScript rule should be mentioned in the output');
+		assert.ok((error.stdout as string)?.includes('test.ts'), 'Error should be reported for the TypeScript file');
+		assert.ok((error.stdout as string)?.includes('test.js'), 'Errors should be reported for the JavaScript file');
+		assert.ok((error.stdout as string)?.includes('@typescript-eslint/naming-convention'), 'The specific TypeScript rule should be mentioned in the output');
 	});
 
 	test('ts rules apply to js files when "files" is set to a file path', async (t: TestContext) => {
@@ -972,9 +973,9 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Run XO - should handle both TS and JS files via a generated tsconfig
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd}`);
-		t.assert.ok((error.stdout as string)?.includes('test.ts'), 'Error should be reported for the TypeScript file');
-		t.assert.ok((error.stdout as string)?.includes('test.js'), 'Errors should be reported for the JavaScript file');
-		t.assert.ok((error.stdout as string)?.includes('@typescript-eslint/naming-convention'), 'The specific TypeScript rule should be mentioned in the output');
+		assert.ok((error.stdout as string)?.includes('test.ts'), 'Error should be reported for the TypeScript file');
+		assert.ok((error.stdout as string)?.includes('test.js'), 'Errors should be reported for the JavaScript file');
+		assert.ok((error.stdout as string)?.includes('@typescript-eslint/naming-convention'), 'The specific TypeScript rule should be mentioned in the output');
 	});
 
 	test('ts rules apply to js files when "files" is set to a relative file path', async (t: TestContext) => {
@@ -1023,9 +1024,9 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Run XO - should handle both TS and JS files via a generated tsconfig
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd}`);
-		t.assert.ok((error.stdout as string)?.includes('test.ts'), 'Error should be reported for the TypeScript file');
-		t.assert.ok((error.stdout as string)?.includes('test.js'), 'Errors should be reported for the JavaScript file');
-		t.assert.ok((error.stdout as string)?.includes('@typescript-eslint/naming-convention'), 'The specific TypeScript rule should be mentioned in the output');
+		assert.ok((error.stdout as string)?.includes('test.ts'), 'Error should be reported for the TypeScript file');
+		assert.ok((error.stdout as string)?.includes('test.js'), 'Errors should be reported for the JavaScript file');
+		assert.ok((error.stdout as string)?.includes('@typescript-eslint/naming-convention'), 'The specific TypeScript rule should be mentioned in the output');
 	});
 
 	test('ts rules apply to js files when "files" is set to a relative glob path', async (t: TestContext) => {
@@ -1074,9 +1075,9 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Run XO - should handle both TS and JS files via a generated tsconfig
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd}`);
-		t.assert.ok((error.stdout as string)?.includes('test.ts'), 'Error should be reported for the TypeScript file');
-		t.assert.ok((error.stdout as string)?.includes('test.js'), 'Errors should be reported for the JavaScript file');
-		t.assert.ok((error.stdout as string)?.includes('@typescript-eslint/naming-convention'), 'The specific TypeScript rule should be mentioned in the output');
+		assert.ok((error.stdout as string)?.includes('test.ts'), 'Error should be reported for the TypeScript file');
+		assert.ok((error.stdout as string)?.includes('test.js'), 'Errors should be reported for the JavaScript file');
+		assert.ok((error.stdout as string)?.includes('@typescript-eslint/naming-convention'), 'The specific TypeScript rule should be mentioned in the output');
 	});
 
 	// Supports a custom config file
@@ -1102,8 +1103,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Run XO with the custom config file
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd} --config ${customConfigPath}`);
-		t.assert.ok((error.stdout as string)?.includes('test.js'), 'Error should be reported for the test.js file');
-		t.assert.ok((error.stdout as string)?.includes('no-console'), 'The specific rule should be mentioned in the output');
+		assert.ok((error.stdout as string)?.includes('test.js'), 'Error should be reported for the test.js file');
+		assert.ok((error.stdout as string)?.includes('no-console'), 'The specific rule should be mentioned in the output');
 	});
 
 	test('supports a custom config file with relative path', async (t: TestContext) => {
@@ -1128,8 +1129,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Run XO with the custom config file with relative path
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd} --config ${path.relative(cwd, customConfigPath)}`);
-		t.assert.ok((error.stdout as string)?.includes('test.js'), 'Error should be reported for the test.js file');
-		t.assert.ok((error.stdout as string)?.includes('no-console'), 'The specific rule should be mentioned in the output');
+		assert.ok((error.stdout as string)?.includes('test.js'), 'Error should be reported for the test.js file');
+		assert.ok((error.stdout as string)?.includes('no-console'), 'The specific rule should be mentioned in the output');
 	});
 
 	test('supports a custom config file with relative dot slash path', async (t: TestContext) => {
@@ -1154,8 +1155,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Run XO with the custom config file with relative path
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd} --config ./${path.relative(cwd, customConfigPath)}`);
-		t.assert.ok((error.stdout as string)?.includes('test.js'), 'Error should be reported for the test.js file');
-		t.assert.ok((error.stdout as string)?.includes('no-console'), 'The specific rule should be mentioned in the output');
+		assert.ok((error.stdout as string)?.includes('test.js'), 'Error should be reported for the test.js file');
+		assert.ok((error.stdout as string)?.includes('no-console'), 'The specific rule should be mentioned in the output');
 	});
 
 	// Supports custom config file with ts path
@@ -1181,8 +1182,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Run XO with the custom config file
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd} --config ${customConfigPath}`);
-		t.assert.ok((error.stdout as string)?.includes('test.js'), 'Error should be reported for the test.js file');
-		t.assert.ok((error.stdout as string)?.includes('no-console'), 'The specific TypeScript rule should be mentioned in the output');
+		assert.ok((error.stdout as string)?.includes('test.js'), 'Error should be reported for the test.js file');
+		assert.ok((error.stdout as string)?.includes('no-console'), 'The specific TypeScript rule should be mentioned in the output');
 	});
 
 	// Supports custom config file with ts path
@@ -1208,8 +1209,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Run XO with the custom config file
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd} --config ${path.relative(cwd, customConfigPath)}`);
-		t.assert.ok((error.stdout as string)?.includes('test.js'), 'Error should be reported for the test.js file');
-		t.assert.ok((error.stdout as string)?.includes('no-console'), 'The specific TypeScript rule should be mentioned in the output');
+		assert.ok((error.stdout as string)?.includes('test.js'), 'Error should be reported for the test.js file');
+		assert.ok((error.stdout as string)?.includes('no-console'), 'The specific TypeScript rule should be mentioned in the output');
 	});
 	// Supports custom config file with ts path
 	test('supports a custom config file with relative dot slash path for TypeScript', async (t: TestContext) => {
@@ -1234,8 +1235,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Run XO with the custom config file
 		const error = await rejectionOf($`node ./dist/cli --cwd ${cwd} --config ./${path.relative(cwd, customConfigPath)}`);
-		t.assert.ok((error.stdout as string)?.includes('test.js'), 'Error should be reported for the test.js file');
-		t.assert.ok((error.stdout as string)?.includes('no-console'), 'The specific TypeScript rule should be mentioned in the output');
+		assert.ok((error.stdout as string)?.includes('test.js'), 'Error should be reported for the test.js file');
+		assert.ok((error.stdout as string)?.includes('no-console'), 'The specific TypeScript rule should be mentioned in the output');
 	});
 
 	test('replaces cache file with directory when file exists at cache path', async (t: TestContext) => {
@@ -1258,18 +1259,18 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// Verify the file exists before running XO
 		const statsBeforeRun = await fs.stat(cacheDir);
-		t.assert.ok(statsBeforeRun.isFile(), 'Cache path should initially be a file');
+		assert.ok(statsBeforeRun.isFile(), 'Cache path should initially be a file');
 
 		// Run XO - this should handle the file-to-directory conversion
 		await $`node ./dist/cli --cwd ${cwd}`;
 
 		// Verify the cache path is now a directory
 		const statsAfterRun = await fs.stat(cacheDir);
-		t.assert.ok(statsAfterRun.isDirectory(), 'Cache path should now be a directory');
+		assert.ok(statsAfterRun.isDirectory(), 'Cache path should now be a directory');
 
 		// Verify the eslint cache file was created
 		const cachedFiles = await fs.readdir(cacheDir);
-		t.assert.ok(cachedFiles.some(file => file.startsWith('.cache')), 'ESLint cache should exist');
+		assert.ok(cachedFiles.some(file => file.startsWith('.cache')), 'ESLint cache should exist');
 	});
 
 	test('xo --max-warnings=0 fails when file has warnings', async (t: TestContext) => {
@@ -1292,7 +1293,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// eslint-disable-next-line @typescript-eslint/naming-convention
 		const error = await rejectionOf($({env: {...process.env, GITHUB_ACTIONS: ''}})`node ./dist/cli --cwd ${cwd} --max-warnings=0`);
-		t.assert.ok((error.stderr as string)?.includes('XO found too many warnings (maximum: 0).'));
+		assert.ok((error.stderr as string)?.includes('XO found too many warnings (maximum: 0).'));
 	});
 
 	test('xo --max-warnings=1 succeeds when warning count is within threshold', async (t: TestContext) => {
@@ -1315,7 +1316,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// eslint-disable-next-line @typescript-eslint/naming-convention
 		const {exitCode} = await $({env: {...process.env, GITHUB_ACTIONS: ''}})`node ./dist/cli --cwd ${cwd} --max-warnings=1`;
-		t.assert.strictEqual(exitCode, 0);
+		assert.strictEqual(exitCode, 0);
 	});
 
 	test('xo --max-warnings=0 succeeds when file has no warnings', async (t: TestContext) => {
@@ -1324,7 +1325,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(filePath, dedent`console.log('hello');\n`, 'utf8');
 
 		const {exitCode} = await $`node ./dist/cli --cwd ${cwd} --max-warnings=0`;
-		t.assert.strictEqual(exitCode, 0);
+		assert.strictEqual(exitCode, 0);
 	});
 
 	test('xo default does not fail on warnings', async (t: TestContext) => {
@@ -1347,7 +1348,7 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// eslint-disable-next-line @typescript-eslint/naming-convention
 		const {exitCode} = await $({env: {...process.env, GITHUB_ACTIONS: ''}})`node ./dist/cli --cwd ${cwd}`;
-		t.assert.strictEqual(exitCode, 0);
+		assert.strictEqual(exitCode, 0);
 	});
 
 	test('xo hides warnings when file has both errors and warnings', async (t: TestContext) => {
@@ -1375,8 +1376,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// eslint-disable-next-line @typescript-eslint/naming-convention
 		const error = await rejectionOf($({env: {...process.env, GITHUB_ACTIONS: ''}})`node ./dist/cli --cwd ${cwd}`);
-		t.assert.ok((error.stdout as string)?.includes('no-console'), 'Error should appear in output');
-		t.assert.ok(!(error.stdout as string)?.includes('no-var'), 'Warning should be hidden when errors exist');
+		assert.ok((error.stdout as string)?.includes('no-console'), 'Error should appear in output');
+		assert.ok(!(error.stdout as string)?.includes('no-var'), 'Warning should be hidden when errors exist');
 	});
 
 	test('xo shows warnings when file has both errors and warnings with --max-warnings', async (t: TestContext) => {
@@ -1404,8 +1405,8 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 
 		// eslint-disable-next-line @typescript-eslint/naming-convention
 		const error = await rejectionOf($({env: {...process.env, GITHUB_ACTIONS: ''}})`node ./dist/cli --cwd ${cwd} --max-warnings=0`);
-		t.assert.ok((error.stdout as string)?.includes('no-console'), 'Error should appear in output');
-		t.assert.ok((error.stdout as string)?.includes('no-var'), 'Warning should appear when --max-warnings is set');
+		assert.ok((error.stdout as string)?.includes('no-console'), 'Error should appear in output');
+		assert.ok((error.stdout as string)?.includes('no-var'), 'Warning should appear when --max-warnings is set');
 	});
 
 	test('xo does not hang when node_modules is missing', async (t: TestContext) => {
@@ -1422,6 +1423,6 @@ describe('xo CLI', {concurrency: availableParallelism()}, () => {
 		await fs.writeFile(path.join(noModulesCwd, 'test.js'), 'console.log(\'hello\');\n', 'utf8');
 
 		const {exitCode} = await $`node ./dist/cli --cwd ${noModulesCwd}`;
-		t.assert.strictEqual(exitCode, 0);
+		assert.strictEqual(exitCode, 0);
 	});
 });

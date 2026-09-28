@@ -778,14 +778,14 @@ export class Xo {
 		return this.processReport(results, {rulesMeta});
 	}
 
-	async calculateConfigForFile(filePath: string): Promise<Linter.Config> {
+	async calculateConfigForFile(filePath: string): Promise<ESLint.CalculatedConfig | undefined> {
 		await this.initEslint([filePath]);
 
 		if (!this.#eslint) {
 			throw new Error('Failed to initialize ESLint');
 		}
 
-		return this.#eslint.calculateConfigForFile(filePath) as Promise<Linter.Config>;
+		return this.#eslint.calculateConfigForFile(filePath);
 	}
 
 	async getFormatter(name: string) {
